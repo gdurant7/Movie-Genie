@@ -6,14 +6,16 @@ const noEntriesMessage = document.getElementById('noEntriesMessage');
 const clearAllDataButton = document.getElementById('clearAllDataButton');
 */
 
-const formatDateForDisplay = function (timestamp) {
+let _currentCallbacks = {};
+
+const formatDateForDisplay = (timestamp) => {
     const date = new Date(timestamp);
     return date.toLocaleDateString('en-GB', {
         year: '2-digit', month: '2-digit', day: '2-digit'
     });
 };
 
-const animatedDisplay = function (isAnimatedCheck) {
+const animatedDisplay = (isAnimatedCheck) => {
     if (isAnimatedCheck) {
         return 'YES';
     } else {
@@ -22,16 +24,17 @@ const animatedDisplay = function (isAnimatedCheck) {
 };
 
 
-const createTableRow = function (data){
+const createTableRow = (data) => {
     const row = document.createElement('tr');
 
     row.dataset.id = data.id;
 
     row.innerHTML = `
   <td>${formatDateForDisplay(data.timestamp)}</td>
-  <td>${data.title}</td>
+  <td>${data.decision}</td>
   <td>${data.movieRuntime}</td>
   <td>${animatedDisplay(data.animated)}</td>
+  <td>${data.language}</td>
   <td>${data.movieTone}</td>
   <td>${data.movieStyle}</td>
   <td>${data.moviePlot}</td>
@@ -43,19 +46,21 @@ const createTableRow = function (data){
 };
 
 
-export const renderTable = function (data) {
+export const renderTable = (data, callbacks) => {
     historyTableBody.innerHTML = '';
+
+    _currentCallbacks = callbacks;
 
     console.log('Inside renderTable');
 
-    if (data.length === 0){
-        historyTable.style.display = 'none'
+    if (data.length === 0) {
+        historyTable.style.display = 'none';
         noEntriesMessage.style.display = 'block';
         /*
         clearAllDataButton.style.display = 'none';
          */
-        return; }
-    else {
+        return;
+    } else {
         historyTable.style.display = 'table';
         noEntriesMessage.style.display = 'none';
         /*
@@ -63,16 +68,26 @@ export const renderTable = function (data) {
          */
     }
 
-    const sortedData = [...data].sort(function (a, b) {
-        return new Date(b.timestamp) - new Date(a.timestamp);
-    })
+    const sortedData = [...data].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
-    for (const entry of sortedData){
-        console.log(`${entry}`);
+    for (const entry of sortedData) {
+        console.log(entry);
 
         const rowElement = createTableRow(entry);
         historyTableBody.appendChild(rowElement);
     }
-
-
 };
+
+const handleTableClicks = (event) => {
+    const target = event.target;
+    const id = target.dataset.id;
+
+    if (target.classList.contains('delete') && typeof _currentCallbacks.onDelete === 'function') {
+        _currentCallbacks.onDelete(id);
+    }
+    else if (target.classList.contains('edit') && typeof _currentCallbacks.onEdit === 'function') {
+        _currentCallbacks.onEdit(id);
+    }
+};
+
+historyTableBody.addEventListener('click', handleTableClicks);
